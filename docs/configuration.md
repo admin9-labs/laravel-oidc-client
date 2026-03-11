@@ -4,12 +4,12 @@ The configuration file is published to `config/oidc-client.php`. The config key 
 
 ## Auth Server
 
-| Key | Type | Env Var | Fallback Env | Default | Description |
-|-----|------|---------|--------------|---------|-------------|
-| `auth_server.host` | string | `OIDC_AUTH_SERVER_HOST` | `AUTH_SERVER_HOST` | `null` | Base URL of the OIDC provider |
-| `auth_server.client_id` | string | `OIDC_CLIENT_ID` | `AUTH_SERVER_CLIENT_ID` | `null` | OAuth2 client ID |
-| `auth_server.client_secret` | string | `OIDC_CLIENT_SECRET` | `AUTH_SERVER_CLIENT_SECRET` | `null` | OAuth2 client secret |
-| `auth_server.redirect_uri` | string | `OIDC_REDIRECT_URI` | `AUTH_SERVER_REDIRECT` | `null` | Callback URL registered with the provider |
+| Key | Type | Env Var | Default | Description |
+|-----|------|---------|---------|-------------|
+| `auth_server.host` | string | `OIDC_AUTH_SERVER_HOST` | `null` | Base URL of the OIDC provider |
+| `auth_server.client_id` | string | `OIDC_CLIENT_ID` | `null` | OAuth2 client ID |
+| `auth_server.client_secret` | string | `OIDC_CLIENT_SECRET` | `null` | OAuth2 client secret |
+| `auth_server.redirect_uri` | string | `OIDC_REDIRECT_URI` | `null` | Callback URL registered with the provider |
 
 ## General Settings
 
@@ -19,7 +19,15 @@ The configuration file is published to `config/oidc-client.php`. The config key 
 | `post_logout_redirect_url` | string | `OIDC_POST_LOGOUT_REDIRECT_URL` | `/` | Where Auth Server redirects after SSO logout |
 | `scopes` | string | `OIDC_SCOPES` | `openid profile email` | Space-separated OIDC scopes |
 | `user_model` | string | `OIDC_USER_MODEL` | `App\Models\User` | Eloquent model class for users |
-| `web_guard` | string | `OIDC_WEB_GUARD` | `web` | Auth guard used for web session login |
+
+## Authentication
+
+| Key | Type | Env Var | Default | Description |
+|-----|------|---------|---------|-------------|
+| `auth.authenticator` | string | — | `SessionAuthenticator::class` | Class implementing `OidcAuthenticator` interface |
+| `auth.guard` | string | `OIDC_WEB_GUARD` | `web` | Auth guard used by `SessionAuthenticator` |
+
+To use a custom authenticator (e.g., for SPA/JWT), implement `Admin9\OidcClient\Contracts\OidcAuthenticator` and set `auth.authenticator` to your class.
 
 ## User Mapping
 
@@ -98,7 +106,7 @@ OIDC_REDIRECT_URI=http://localhost/auth/callback
 | `OIDC_POST_LOGOUT_REDIRECT_URL` | No | `/` | Where Auth Server redirects after SSO logout |
 | `OIDC_SCOPES` | No | `openid profile email` | Space-separated OIDC scopes |
 | `OIDC_USER_MODEL` | No | `App\Models\User` | User model class |
-| `OIDC_WEB_GUARD` | No | `web` | Web session guard name |
+| `OIDC_WEB_GUARD` | No | `web` | Auth guard for `SessionAuthenticator` |
 | `OIDC_RATE_LIMIT_REDIRECT` | No | `5,1` | Redirect endpoint rate limit |
 | `OIDC_RATE_LIMIT_CALLBACK` | No | `10,1` | Callback endpoint rate limit |
 | `OIDC_HTTP_TIMEOUT` | No | `15` | HTTP timeout (seconds) |

@@ -11,6 +11,7 @@ A Laravel package for OIDC (OpenID Connect) authentication with PKCE support. Ar
 ## Features
 
 - OIDC Authorization Code Flow with PKCE
+- Pluggable authentication strategy via `OidcAuthenticator` interface
 - Automatic user provisioning from OIDC claims
 - Flexible user mapping configuration
 - Token revocation and SSO logout support
@@ -86,7 +87,7 @@ The package registers these routes:
 1. User visits `/auth/redirect` — redirected to your OIDC provider
 2. After authentication, the provider redirects back to `/auth/callback`
 3. The package exchanges the authorization code for tokens, fetches user info, and creates/updates the local user
-4. The user is logged in via Laravel's web session guard and redirected to the configured `redirect_url` (default: `/dashboard`)
+4. The configured `OidcAuthenticator` handles login (default: web session guard) and returns a response
 
 ### Login Link
 
@@ -128,6 +129,33 @@ public function logout(Request $request, OidcService $oidcService)
 
     return redirect('/');
 }
+```
+
+### Custom Authenticator
+
+By default, the package uses `SessionAuthenticator` which logs in via Laravel's web guard. For SPA/JWT scenarios, implement the `OidcAuthenticator` interface:
+
+```php
+use Admin9\OidcClient\Contracts\OidcAuthenticator;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+class JwtAuthenticator implements OidcAuthenticator
+{
+    public function authenticate(Request $request, mixed $user, array $tokens, array $userInfo): Response
+    {
+        $jwt = /* generate your JWT */;
+        return response()->json(['token' => $jwt]);
+    }
+}
+```
+
+Register it in `config/oidc-client.php`:
+
+```php
+'auth' => [
+    'authenticator' => \App\Services\JwtAuthenticator::class,
+],
 ```
 
 ### Optional Configuration

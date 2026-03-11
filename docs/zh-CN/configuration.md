@@ -4,12 +4,12 @@
 
 ## Auth Server
 
-| 键 | 类型 | 环境变量 | 备用环境变量 | 默认值 | 描述 |
-|-----|------|---------|--------------|---------|-------------|
-| `auth_server.host` | string | `OIDC_AUTH_SERVER_HOST` | `AUTH_SERVER_HOST` | `null` | OIDC 提供商的基础 URL |
-| `auth_server.client_id` | string | `OIDC_CLIENT_ID` | `AUTH_SERVER_CLIENT_ID` | `null` | OAuth2 客户端 ID |
-| `auth_server.client_secret` | string | `OIDC_CLIENT_SECRET` | `AUTH_SERVER_CLIENT_SECRET` | `null` | OAuth2 客户端密钥 |
-| `auth_server.redirect_uri` | string | `OIDC_REDIRECT_URI` | `AUTH_SERVER_REDIRECT` | `null` | 在提供商注册的回调 URL |
+| 键 | 类型 | 环境变量 | 默认值 | 描述 |
+|-----|------|---------|---------|-------------|
+| `auth_server.host` | string | `OIDC_AUTH_SERVER_HOST` | `null` | OIDC 提供商的基础 URL |
+| `auth_server.client_id` | string | `OIDC_CLIENT_ID` | `null` | OAuth2 客户端 ID |
+| `auth_server.client_secret` | string | `OIDC_CLIENT_SECRET` | `null` | OAuth2 客户端密钥 |
+| `auth_server.redirect_uri` | string | `OIDC_REDIRECT_URI` | `null` | 在提供商注册的回调 URL |
 
 ## 常规设置
 
@@ -19,7 +19,15 @@
 | `post_logout_redirect_url` | string | `OIDC_POST_LOGOUT_REDIRECT_URL` | `/` | Auth Server SSO 登出后的重定向地址 |
 | `scopes` | string | `OIDC_SCOPES` | `openid profile email` | 空格分隔的 OIDC 作用域 |
 | `user_model` | string | `OIDC_USER_MODEL` | `App\\Models\\User` | 用户的 Eloquent 模型类 |
-| `web_guard` | string | `OIDC_WEB_GUARD` | `web` | 用于 Web 会话登录的认证守卫 |
+
+## 认证
+
+| 键 | 类型 | 环境变量 | 默认值 | 描述 |
+|-----|------|---------|---------|-------------|
+| `auth.authenticator` | string | — | `SessionAuthenticator::class` | 实现 `OidcAuthenticator` 接口的类 |
+| `auth.guard` | string | `OIDC_WEB_GUARD` | `web` | `SessionAuthenticator` 使用的认证守卫 |
+
+如需自定义认证器（如 SPA/JWT 场景），实现 `Admin9\OidcClient\Contracts\OidcAuthenticator` 接口并将 `auth.authenticator` 设置为你的类。
 
 ## 用户映射
 
@@ -98,7 +106,7 @@ OIDC_REDIRECT_URI=http://localhost/auth/callback
 | `OIDC_POST_LOGOUT_REDIRECT_URL` | 否 | `/` | Auth Server SSO 登出后重定向地址 |
 | `OIDC_SCOPES` | 否 | `openid profile email` | 空格分隔的 OIDC 作用域 |
 | `OIDC_USER_MODEL` | 否 | `App\\Models\\User` | 用户模型类 |
-| `OIDC_WEB_GUARD` | 否 | `web` | Web 会话守卫名称 |
+| `OIDC_WEB_GUARD` | 否 | `web` | `SessionAuthenticator` 使用的认证守卫 |
 | `OIDC_RATE_LIMIT_REDIRECT` | 否 | `5,1` | 重定向端点速率限制 |
 | `OIDC_RATE_LIMIT_CALLBACK` | 否 | `10,1` | 回调端点速率限制 |
 | `OIDC_HTTP_TIMEOUT` | 否 | `15` | HTTP 超时（秒） |

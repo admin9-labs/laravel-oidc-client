@@ -2,6 +2,38 @@
 
 All notable changes to `laravel-oidc-client` will be documented in this file.
 
+## v2.0.0 - 2026-03-11
+
+### Breaking Changes
+
+- **Pluggable authentication strategy**: The callback no longer hardcodes `Auth::guard()->login()`. Authentication is now delegated to an `OidcAuthenticator` interface, enabling SPA/JWT scenarios.
+  - Default implementation: `SessionAuthenticator` (preserves existing web session behavior)
+  - Implement `Admin9\OidcClient\Contracts\OidcAuthenticator` for custom strategies (JWT, API tokens, etc.)
+- **Config restructured**: `web_guard` replaced by `auth.authenticator` + `auth.guard`
+- **Removed legacy env fallbacks**: `AUTH_SERVER_HOST`, `AUTH_SERVER_CLIENT_ID`, `AUTH_SERVER_CLIENT_SECRET`, `AUTH_SERVER_REDIRECT` — use `OIDC_*` equivalents
+
+### Added
+
+- `Admin9\OidcClient\Contracts\OidcAuthenticator` interface
+- `Admin9\OidcClient\Auth\SessionAuthenticator` default implementation
+- `OidcService::buildUrl()` private helper — prevents double-slash when host has trailing `/`
+- Authorization code validation in callback (abort 403 if missing)
+- Code verifier validation in callback (abort 403 if missing)
+- Protected attribute mapping — callable exceptions wrapped in `OidcException`
+- Structured logging with `OIDC:` prefix at key points (token exchange, userinfo, user resolution, revocation)
+
+### Migration Guide
+
+1. Replace config `web_guard` with the new `auth` block:
+   ```php
+   'auth' => [
+       'authenticator' => \Admin9\OidcClient\Auth\SessionAuthenticator::class,
+       'guard' => env('OIDC_WEB_GUARD', 'web'),
+   ],
+   ```
+2. Remove legacy env vars: `AUTH_SERVER_HOST`, `AUTH_SERVER_CLIENT_ID`, `AUTH_SERVER_CLIENT_SECRET`, `AUTH_SERVER_REDIRECT`
+3. If you were using `config('oidc-client.web_guard')`, change to `config('oidc-client.auth.guard')`
+
 ## v1.1.0 - 2026-02-09
 
 ### Breaking Changes
@@ -154,45 +186,3 @@ See [CHANGELOG.md](https://github.com/admin9-labs/laravel-oidc-client/blob/main/
 - PHP 8.2+
 - Laravel 11/12
 
-## 1.2.0 - Unreleased
-
-### Changed
-
-- Removed `"admin9"` from composer.json keywords.
-- Refactored controller to use `OidcService` for user provisioning (`findOrCreateUser`).
-- Fixed hardcoded `$user->email` / `$user->oidc_sub` in log — now uses configured `identifier_column`.
-- `Auth::login()` now uses configurable `web_guard` (default: `web`).
-- Renamed route `auth.exchange` to `oidc.exchange` for consistent naming.
-- Removed nonce parameter from authorization request (was stored but never validated).
-
-### Added
-
-- `OidcService::findOrCreateUser()` method for user provisioning from OIDC userinfo.
-- Event system: `OidcUserAuthenticated`, `OidcTokenExchanged`, `OidcAuthFailed`.
-- `web_guard` config option for customizable web session guard.
-- Response validation in `OidcService` (checks for `access_token` and `identifier_claim`).
-
-### Removed
-
-- `OidcClientUserInterface` contract (was unused).
-
-## 1.1.0 - Unreleased
-
-### Changed
-
-- **BREAKING**: Config key renamed from `oidc` to `oidc-client` to avoid collision when both server and client packages are installed. Update any published config file and `config('oidc.*')` references to `config('oidc-client.*')`.
-- Translation keys changed from `__('auth.*')` to `__('oidc-client::messages.*')` — the package now ships its own translation files.
-
-### Added
-
-- `user_mapping` config for customizable identifier column, identifier claim, refresh token column, and userinfo→attribute mapping.
-- Translation files (`resources/lang/en/messages.php`) with publishable translations for error messages.
-
-## 1.0.0 - Unreleased
-
-- OIDC Authorization Code Flow with PKCE
-- State parameter validation for CSRF protection
-- One-time exchange codes for SPA JWT bridge
-- OidcService for token revocation and SSO logout
-- Configurable routes, middleware, and rate limiting
-- Migration for `oidc_sub` and `auth_server_refresh_token` fields

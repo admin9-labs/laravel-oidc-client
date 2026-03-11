@@ -11,6 +11,7 @@
 ## 功能特性
 
 - OIDC 授权码流程 + PKCE
+- 可插拔认证策略（通过 `OidcAuthenticator` 接口）
 - 从 OIDC 声明自动创建/更新用户
 - 灵活的用户映射配置
 - 令牌撤销和 SSO 登出支持
@@ -86,7 +87,7 @@ protected function casts(): array
 1. 用户访问 `/auth/redirect` — 重定向到 OIDC 提供商
 2. 认证后，提供商重定向回 `/auth/callback`
 3. 包交换授权码获取令牌，获取用户信息，创建/更新本地用户
-4. 用户通过 Laravel Web 会话守卫登录，重定向到配置的 `redirect_url`（默认：`/dashboard`）
+4. 配置的 `OidcAuthenticator` 处理登录（默认：Web 会话守卫）并返回响应
 
 ### 登录链接
 
@@ -128,6 +129,33 @@ public function logout(Request $request, OidcService $oidcService)
 
     return redirect('/');
 }
+```
+
+### 自定义认证器
+
+默认使用 `SessionAuthenticator` 通过 Laravel Web 守卫登录。对于 SPA/JWT 场景，实现 `OidcAuthenticator` 接口：
+
+```php
+use Admin9\OidcClient\Contracts\OidcAuthenticator;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+class JwtAuthenticator implements OidcAuthenticator
+{
+    public function authenticate(Request $request, mixed $user, array $tokens, array $userInfo): Response
+    {
+        $jwt = /* 生成你的 JWT */;
+        return response()->json(['token' => $jwt]);
+    }
+}
+```
+
+在 `config/oidc-client.php` 中注册：
+
+```php
+'auth' => [
+    'authenticator' => \App\Services\JwtAuthenticator::class,
+],
 ```
 
 ### 可选配置
