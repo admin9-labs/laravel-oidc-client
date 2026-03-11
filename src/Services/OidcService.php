@@ -4,6 +4,8 @@ namespace Admin9\OidcClient\Services;
 
 use Admin9\OidcClient\Exceptions\OidcException;
 use Admin9\OidcClient\Exceptions\OidcServerException;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -158,7 +160,7 @@ class OidcService
      *
      * @param  array  $userData  Userinfo claims from the Auth Server
      * @param  string|null  $refreshToken  Auth Server refresh token to store
-     * @return \Illuminate\Contracts\Auth\Authenticatable&\Illuminate\Database\Eloquent\Model
+     * @return Authenticatable&Model
      */
     public function findOrCreateUser(array $userData, ?string $refreshToken = null)
     {

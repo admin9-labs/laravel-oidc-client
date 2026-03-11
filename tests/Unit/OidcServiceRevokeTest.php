@@ -2,7 +2,9 @@
 
 use Admin9\OidcClient\Services\OidcService;
 use Admin9\OidcClient\Tests\Fixtures\User;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schema;
 
 beforeEach(function () {
     $this->service = app(OidcService::class);
@@ -21,7 +23,7 @@ describe('revokeAuthServerToken', function () {
     });
 
     it('revokes token successfully and clears refresh token', function () {
-        \Illuminate\Support\Facades\Schema::create('users', function (\Illuminate\Database\Schema\Blueprint $table) {
+        Schema::create('users', function (Blueprint $table) {
             $table->id();
             $table->string('name');
             $table->string('email')->unique();

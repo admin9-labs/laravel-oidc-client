@@ -3,7 +3,10 @@
 use Admin9\OidcClient\Exceptions\OidcException;
 use Admin9\OidcClient\Exceptions\OidcServerException;
 use Admin9\OidcClient\Services\OidcService;
+use Admin9\OidcClient\Tests\Fixtures\User;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schema;
 
 beforeEach(function () {
     $this->service = app(OidcService::class);
@@ -103,14 +106,14 @@ describe('getSsoLogoutUrl', function () {
 
 describe('isOidcUser', function () {
     it('returns true for user with oidc_sub', function () {
-        $user = new Admin9\OidcClient\Tests\Fixtures\User;
+        $user = new User;
         $user->oidc_sub = 'user-123';
 
         expect($this->service->isOidcUser($user))->toBeTrue();
     });
 
     it('returns false for user without oidc_sub', function () {
-        $user = new Admin9\OidcClient\Tests\Fixtures\User;
+        $user = new User;
         $user->oidc_sub = null;
 
         expect($this->service->isOidcUser($user))->toBeFalse();
@@ -143,7 +146,7 @@ describe('URL trailing slash handling', function () {
 
 describe('findOrCreateUser', function () {
     beforeEach(function () {
-        \Illuminate\Support\Facades\Schema::create('users', function (\Illuminate\Database\Schema\Blueprint $table) {
+        Schema::create('users', function (Blueprint $table) {
             $table->id();
             $table->string('name');
             $table->string('email')->unique();
@@ -183,12 +186,12 @@ describe('findOrCreateUser', function () {
 
         expect($user->name)->toBe('Updated Name');
         expect($user->wasRecentlyCreated)->toBeFalse();
-        expect(\Admin9\OidcClient\Tests\Fixtures\User::where('oidc_sub', 'user-existing')->count())->toBe(1);
+        expect(User::where('oidc_sub', 'user-existing')->count())->toBe(1);
     });
 
     it('wraps attribute mapping exception in OidcException', function () {
         config()->set('oidc-client.user_mapping.attributes', [
-            'name' => fn ($userinfo) => throw new \RuntimeException('mapping error'),
+            'name' => fn ($userinfo) => throw new RuntimeException('mapping error'),
             'email' => fn ($userinfo) => $userinfo['email'],
         ]);
 

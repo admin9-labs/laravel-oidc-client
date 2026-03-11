@@ -1,5 +1,7 @@
 <?php
 
+use Admin9\OidcClient\Auth\SessionAuthenticator;
+
 return [
     /*
     |--------------------------------------------------------------------------
@@ -52,7 +54,7 @@ return [
     */
 
     'auth' => [
-        'authenticator' => \Admin9\OidcClient\Auth\SessionAuthenticator::class,
+        'authenticator' => SessionAuthenticator::class,
         'guard' => env('OIDC_WEB_GUARD', 'web'),
     ],
 

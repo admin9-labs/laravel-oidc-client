@@ -2,7 +2,10 @@
 
 use Admin9\OidcClient\Auth\SessionAuthenticator;
 use Admin9\OidcClient\Tests\Fixtures\User;
+use Illuminate\Contracts\Auth\StatefulGuard;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Session\Store;
 use Illuminate\Support\Facades\Auth;
 
 describe('SessionAuthenticator', function () {
@@ -10,7 +13,7 @@ describe('SessionAuthenticator', function () {
         $user = new User;
         $user->id = 1;
 
-        $guard = Mockery::mock(\Illuminate\Contracts\Auth\StatefulGuard::class);
+        $guard = Mockery::mock(StatefulGuard::class);
         $guard->shouldReceive('login')->once()->with($user);
         Auth::shouldReceive('guard')->with('web')->andReturn($guard);
 
@@ -25,11 +28,11 @@ describe('SessionAuthenticator', function () {
         $user = new User;
         $user->id = 1;
 
-        $guard = Mockery::mock(\Illuminate\Contracts\Auth\StatefulGuard::class);
+        $guard = Mockery::mock(StatefulGuard::class);
         $guard->shouldReceive('login');
         Auth::shouldReceive('guard')->andReturn($guard);
 
-        $session = Mockery::mock(\Illuminate\Session\Store::class);
+        $session = Mockery::mock(Store::class);
         $session->shouldReceive('regenerate')->once();
 
         $request = Request::create('/auth/callback');
@@ -43,7 +46,7 @@ describe('SessionAuthenticator', function () {
         $user = new User;
         $user->id = 1;
 
-        $guard = Mockery::mock(\Illuminate\Contracts\Auth\StatefulGuard::class);
+        $guard = Mockery::mock(StatefulGuard::class);
         $guard->shouldReceive('login');
         Auth::shouldReceive('guard')->andReturn($guard);
 
@@ -53,7 +56,7 @@ describe('SessionAuthenticator', function () {
         $authenticator = new SessionAuthenticator;
         $response = $authenticator->authenticate($request, $user, ['access_token' => 'tok'], ['sub' => '123']);
 
-        expect($response)->toBeInstanceOf(\Illuminate\Http\RedirectResponse::class);
+        expect($response)->toBeInstanceOf(RedirectResponse::class);
         expect($response->getTargetUrl())->toContain('/dashboard');
     });
 });

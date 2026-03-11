@@ -1,8 +1,11 @@
 <?php
 
 use Admin9\OidcClient\Events\OidcAuthFailed;
+use Admin9\OidcClient\Tests\Fixtures\TestAuthenticator;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Session;
 
 describe('callback', function () {
@@ -83,13 +86,13 @@ describe('callback', function () {
     });
 
     it('works with a custom authenticator', function () {
-        config()->set('oidc-client.auth.authenticator', \Admin9\OidcClient\Tests\Fixtures\TestAuthenticator::class);
+        config()->set('oidc-client.auth.authenticator', TestAuthenticator::class);
 
         Session::put('oidc_state', 'valid-state');
         Session::put('oidc_code_verifier', 'test-verifier');
 
         // Set up in-memory users table
-        \Illuminate\Support\Facades\Schema::create('users', function (\Illuminate\Database\Schema\Blueprint $table) {
+        Schema::create('users', function (Blueprint $table) {
             $table->id();
             $table->string('name');
             $table->string('email')->unique();
