@@ -2,6 +2,29 @@
 
 All notable changes to `laravel-oidc-client` will be documented in this file.
 
+## v2.1.0 - 2026-03-11
+
+### Breaking Changes
+
+- **Config flattened**: `auth.authenticator` + `auth.guard` nested config replaced by top-level `authenticator`
+- **Removed env var**: `OIDC_WEB_GUARD` removed; `SessionAuthenticator` now hardcodes `web` guard
+
+### Migration Guide
+
+1. Update `config/oidc-client.php`:
+   ```php
+   // Before
+   'auth' => [
+       'authenticator' => \Admin9\OidcClient\Auth\SessionAuthenticator::class,
+       'guard' => env('OIDC_WEB_GUARD', 'web'),
+   ],
+
+   // After
+   'authenticator' => \Admin9\OidcClient\Auth\SessionAuthenticator::class,
+   ```
+2. Remove `OIDC_WEB_GUARD` from `.env`
+3. If you need a custom guard, implement a custom `OidcAuthenticator` instead
+
 ## v2.0.0 - 2026-03-11
 
 ### Breaking Changes
