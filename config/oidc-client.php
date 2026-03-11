@@ -11,10 +11,10 @@ return [
     */
 
     'auth_server' => [
-        'host' => env('OIDC_AUTH_SERVER_HOST', env('AUTH_SERVER_HOST')),
-        'client_id' => env('OIDC_CLIENT_ID', env('AUTH_SERVER_CLIENT_ID')),
-        'client_secret' => env('OIDC_CLIENT_SECRET', env('AUTH_SERVER_CLIENT_SECRET')),
-        'redirect_uri' => env('OIDC_REDIRECT_URI', env('AUTH_SERVER_REDIRECT')),
+        'host' => env('OIDC_AUTH_SERVER_HOST'),
+        'client_id' => env('OIDC_CLIENT_ID'),
+        'client_secret' => env('OIDC_CLIENT_SECRET'),
+        'redirect_uri' => env('OIDC_REDIRECT_URI'),
     ],
 
     /*
@@ -39,6 +39,22 @@ return [
     */
 
     'post_logout_redirect_url' => env('OIDC_POST_LOGOUT_REDIRECT_URL', '/'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Authentication
+    |--------------------------------------------------------------------------
+    |
+    | Configure how OIDC authentication is handled.
+    | - authenticator: the class that handles login after OIDC callback
+    | - guard: the authentication guard to use for session login
+    |
+    */
+
+    'auth' => [
+        'authenticator' => \Admin9\OidcClient\Auth\SessionAuthenticator::class,
+        'guard' => env('OIDC_WEB_GUARD', 'web'),
+    ],
 
     /*
     |--------------------------------------------------------------------------
@@ -150,14 +166,4 @@ return [
         'logout' => '/oauth/logout',
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | Web Guard
-    |--------------------------------------------------------------------------
-    |
-    | The authentication guard to use for web session login during callback.
-    |
-    */
-
-    'web_guard' => env('OIDC_WEB_GUARD', 'web'),
 ];

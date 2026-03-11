@@ -2,6 +2,7 @@
 
 namespace Admin9\OidcClient\Http\Controllers;
 
+use Admin9\OidcClient\Contracts\OidcAuthenticator;
 use Admin9\OidcClient\Events\OidcAuthFailed;
 use Admin9\OidcClient\Events\OidcUserAuthenticated;
 use Admin9\OidcClient\Exceptions\OidcException;
@@ -10,9 +11,9 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\Response;
 
 class OidcController extends Controller
 {
@@ -44,7 +45,7 @@ class OidcController extends Controller
             'code_challenge_method' => 'S256',
         ]);
 
-        $authorizeUrl = config('oidc-client.auth_server.host').config('oidc-client.endpoints.authorize');
+        $authorizeUrl = rtrim(config('oidc-client.auth_server.host'), '/').'/'.ltrim(config('oidc-client.endpoints.authorize'), '/');
 
         return redirect($authorizeUrl.'?'.$query);
     }
@@ -52,7 +53,7 @@ class OidcController extends Controller
     /**
      * Handle Auth Server callback.
      */
-    public function callback(Request $request): RedirectResponse
+    public function callback(Request $request): Response
     {
         if ($request->has('error')) {
             $errorCode = in_array($request->error, self::ALLOWED_ERROR_CODES, true)
@@ -74,6 +75,14 @@ class OidcController extends Controller
             abort(403, 'Invalid state');
         }
 
+        if (! $codeVerifier) {
+            abort(403, 'Missing code verifier');
+        }
+
+        if (! $request->has('code') || ! is_string($request->code)) {
+            abort(403, 'Missing authorization code');
+        }
+
         try {
             $oidcService = app(OidcService::class);
 
@@ -83,10 +92,7 @@ class OidcController extends Controller
 
             OidcUserAuthenticated::dispatch($user, $userData, $user->wasRecentlyCreated);
 
-            Auth::guard(config('oidc-client.web_guard', 'web'))->login($user);
-            $request->session()->regenerate();
-
-            return redirect()->intended(config('oidc-client.redirect_url', '/dashboard'));
+            return app(OidcAuthenticator::class)->authenticate($request, $user, $tokens, $userData);
 
         } catch (OidcException $e) {
             OidcAuthFailed::dispatch('auth_failed', $e->getMessage());
