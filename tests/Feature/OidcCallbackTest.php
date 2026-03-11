@@ -65,4 +65,58 @@ describe('callback', function () {
         $response->assertRedirect($redirectUrl);
         $response->assertSessionHas('oidc_error', 'auth_failed');
     });
+
+    it('rejects callback when code_verifier is missing from session', function () {
+        Session::put('oidc_state', 'valid-state');
+        // Deliberately NOT setting oidc_code_verifier
+
+        $this->get('/auth/callback?code=test-code&state=valid-state')
+            ->assertStatus(403);
+    });
+
+    it('rejects callback when authorization code is missing', function () {
+        Session::put('oidc_state', 'valid-state');
+        Session::put('oidc_code_verifier', 'test-verifier');
+
+        $this->get('/auth/callback?state=valid-state')
+            ->assertStatus(403);
+    });
+
+    it('works with a custom authenticator', function () {
+        config()->set('oidc-client.auth.authenticator', \Admin9\OidcClient\Tests\Fixtures\TestAuthenticator::class);
+
+        Session::put('oidc_state', 'valid-state');
+        Session::put('oidc_code_verifier', 'test-verifier');
+
+        // Set up in-memory users table
+        \Illuminate\Support\Facades\Schema::create('users', function (\Illuminate\Database\Schema\Blueprint $table) {
+            $table->id();
+            $table->string('name');
+            $table->string('email')->unique();
+            $table->string('password')->nullable();
+            $table->string('oidc_sub')->nullable()->unique();
+            $table->text('auth_server_refresh_token')->nullable();
+            $table->timestamps();
+        });
+
+        Http::fake([
+            'auth.example.com/oauth/token' => Http::response([
+                'access_token' => 'test-access-token',
+                'refresh_token' => 'test-refresh-token',
+                'token_type' => 'Bearer',
+            ]),
+            'auth.example.com/api/oauth/userinfo' => Http::response([
+                'sub' => 'user-123',
+                'name' => 'Test User',
+                'email' => 'test@example.com',
+            ]),
+        ]);
+
+        $response = $this->get('/auth/callback?code=test-code&state=valid-state');
+
+        $response->assertOk();
+        $response->assertJson([
+            'access_token' => 'test-access-token',
+        ]);
+    });
 });

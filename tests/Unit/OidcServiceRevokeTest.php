@@ -20,6 +20,34 @@ describe('revokeAuthServerToken', function () {
         expect($this->service->revokeAuthServerToken(null))->toBeTrue();
     });
 
+    it('revokes token successfully and clears refresh token', function () {
+        \Illuminate\Support\Facades\Schema::create('users', function (\Illuminate\Database\Schema\Blueprint $table) {
+            $table->id();
+            $table->string('name');
+            $table->string('email')->unique();
+            $table->string('password')->nullable();
+            $table->string('oidc_sub')->nullable()->unique();
+            $table->text('auth_server_refresh_token')->nullable();
+            $table->timestamps();
+        });
+
+        $user = User::create([
+            'name' => 'Test User',
+            'email' => 'test@example.com',
+            'oidc_sub' => 'user-123',
+            'auth_server_refresh_token' => 'old-refresh-token',
+        ]);
+
+        Http::fake([
+            'auth.example.com/oauth/revoke' => Http::response('', 200),
+        ]);
+
+        $result = $this->service->revokeAuthServerToken($user);
+
+        expect($result)->toBeTrue();
+        expect($user->fresh()->auth_server_refresh_token)->toBeNull();
+    });
+
     it('returns false when revocation endpoint returns error', function () {
         Http::fake([
             'auth.example.com/oauth/revoke' => Http::response('Server Error', 500),

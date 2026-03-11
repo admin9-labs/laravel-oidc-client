@@ -120,3 +120,85 @@ describe('isOidcUser', function () {
         expect($this->service->isOidcUser(null))->toBeFalse();
     });
 });
+
+describe('URL trailing slash handling', function () {
+    it('handles host with trailing slash correctly', function () {
+        config()->set('oidc-client.auth_server.host', 'https://auth.example.com/');
+
+        Http::fake([
+            'auth.example.com/oauth/token' => Http::response([
+                'access_token' => 'test-access-token',
+                'refresh_token' => 'test-refresh-token',
+                'token_type' => 'Bearer',
+                'expires_in' => 3600,
+            ]),
+        ]);
+
+        $tokens = $this->service->exchangeCodeForTokens('test-code', 'test-verifier');
+
+        expect($tokens)
+            ->toHaveKey('access_token', 'test-access-token');
+    });
+});
+
+describe('findOrCreateUser', function () {
+    beforeEach(function () {
+        \Illuminate\Support\Facades\Schema::create('users', function (\Illuminate\Database\Schema\Blueprint $table) {
+            $table->id();
+            $table->string('name');
+            $table->string('email')->unique();
+            $table->string('password')->nullable();
+            $table->string('oidc_sub')->nullable()->unique();
+            $table->text('auth_server_refresh_token')->nullable();
+            $table->timestamps();
+        });
+    });
+
+    it('creates a new user from userinfo data', function () {
+        $userData = [
+            'sub' => 'user-new',
+            'name' => 'New User',
+            'email' => 'new@example.com',
+        ];
+
+        $user = $this->service->findOrCreateUser($userData, 'refresh-tok');
+
+        expect($user->oidc_sub)->toBe('user-new');
+        expect($user->name)->toBe('New User');
+        expect($user->email)->toBe('new@example.com');
+        expect($user->wasRecentlyCreated)->toBeTrue();
+    });
+
+    it('updates an existing user on subsequent calls', function () {
+        $userData = [
+            'sub' => 'user-existing',
+            'name' => 'Original Name',
+            'email' => 'exist@example.com',
+        ];
+
+        $this->service->findOrCreateUser($userData);
+
+        $userData['name'] = 'Updated Name';
+        $user = $this->service->findOrCreateUser($userData);
+
+        expect($user->name)->toBe('Updated Name');
+        expect($user->wasRecentlyCreated)->toBeFalse();
+        expect(\Admin9\OidcClient\Tests\Fixtures\User::where('oidc_sub', 'user-existing')->count())->toBe(1);
+    });
+
+    it('wraps attribute mapping exception in OidcException', function () {
+        config()->set('oidc-client.user_mapping.attributes', [
+            'name' => fn ($userinfo) => throw new \RuntimeException('mapping error'),
+            'email' => fn ($userinfo) => $userinfo['email'],
+        ]);
+
+        $userData = [
+            'sub' => 'user-456',
+            'name' => 'Test User',
+            'email' => 'test@example.com',
+        ];
+
+        expect(fn () => $this->service->findOrCreateUser($userData))
+            ->toThrow(OidcException::class, 'Failed to resolve attribute');
+    });
+});

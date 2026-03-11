@@ -40,4 +40,13 @@ describe('redirect', function () {
 
         $response->assertRedirectContains('scope=');
     });
+
+    it('handles host with trailing slash without producing double slashes', function () {
+        config()->set('oidc-client.auth_server.host', 'https://auth.example.com/');
+
+        $response = $this->get('/auth/redirect');
+
+        $response->assertRedirect();
+        $response->assertRedirectContains('https://auth.example.com/oauth/authorize');
+    });
 });
