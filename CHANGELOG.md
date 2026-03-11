@@ -9,7 +9,7 @@ All notable changes to `laravel-oidc-client` will be documented in this file.
 - **Pluggable authentication strategy**: The callback no longer hardcodes `Auth::guard()->login()`. Authentication is now delegated to an `OidcAuthenticator` interface, enabling SPA/JWT scenarios.
   - Default implementation: `SessionAuthenticator` (preserves existing web session behavior)
   - Implement `Admin9\OidcClient\Contracts\OidcAuthenticator` for custom strategies (JWT, API tokens, etc.)
-- **Config restructured**: `web_guard` replaced by `auth.authenticator` + `auth.guard`
+- **Config restructured**: `web_guard`, `auth.guard`, and `OIDC_WEB_GUARD` removed; replaced by top-level `authenticator`
 - **Removed legacy env fallbacks**: `AUTH_SERVER_HOST`, `AUTH_SERVER_CLIENT_ID`, `AUTH_SERVER_CLIENT_SECRET`, `AUTH_SERVER_REDIRECT` — use `OIDC_*` equivalents
 
 ### Added
@@ -24,15 +24,12 @@ All notable changes to `laravel-oidc-client` will be documented in this file.
 
 ### Migration Guide
 
-1. Replace config `web_guard` with the new `auth` block:
+1. Replace config `web_guard` with top-level `authenticator`:
    ```php
-   'auth' => [
-       'authenticator' => \Admin9\OidcClient\Auth\SessionAuthenticator::class,
-       'guard' => env('OIDC_WEB_GUARD', 'web'),
-   ],
+   'authenticator' => \Admin9\OidcClient\Auth\SessionAuthenticator::class,
    ```
-2. Remove legacy env vars: `AUTH_SERVER_HOST`, `AUTH_SERVER_CLIENT_ID`, `AUTH_SERVER_CLIENT_SECRET`, `AUTH_SERVER_REDIRECT`
-3. If you were using `config('oidc-client.web_guard')`, change to `config('oidc-client.auth.guard')`
+2. Remove legacy env vars: `AUTH_SERVER_HOST`, `AUTH_SERVER_CLIENT_ID`, `AUTH_SERVER_CLIENT_SECRET`, `AUTH_SERVER_REDIRECT`, `OIDC_WEB_GUARD`
+3. If you were using `config('oidc-client.web_guard')`, the default `SessionAuthenticator` now hardcodes the `web` guard. For a different guard, implement a custom `OidcAuthenticator`.
 
 ## v1.1.0 - 2026-02-09
 

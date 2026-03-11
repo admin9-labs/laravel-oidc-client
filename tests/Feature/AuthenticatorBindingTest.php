@@ -12,7 +12,7 @@ describe('authenticator binding', function () {
     });
 
     it('resolves to custom authenticator when configured', function () {
-        config()->set('oidc-client.auth.authenticator', TestAuthenticator::class);
+        config()->set('oidc-client.authenticator', TestAuthenticator::class);
 
         $authenticator = app(OidcAuthenticator::class);
 

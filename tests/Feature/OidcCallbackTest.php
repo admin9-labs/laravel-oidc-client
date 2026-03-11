@@ -86,7 +86,7 @@ describe('callback', function () {
     });
 
     it('works with a custom authenticator', function () {
-        config()->set('oidc-client.auth.authenticator', TestAuthenticator::class);
+        config()->set('oidc-client.authenticator', TestAuthenticator::class);
 
         Session::put('oidc_state', 'valid-state');
         Session::put('oidc_code_verifier', 'test-verifier');

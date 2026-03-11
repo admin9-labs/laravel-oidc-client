@@ -153,9 +153,7 @@ class JwtAuthenticator implements OidcAuthenticator
 Register it in `config/oidc-client.php`:
 
 ```php
-'auth' => [
-    'authenticator' => \App\Services\JwtAuthenticator::class,
-],
+'authenticator' => \App\Services\JwtAuthenticator::class,
 ```
 
 ### Optional Configuration
@@ -163,7 +161,6 @@ Register it in `config/oidc-client.php`:
 ```env
 OIDC_REDIRECT_URL=/dashboard              # Where to redirect after login (default: /dashboard)
 OIDC_POST_LOGOUT_REDIRECT_URL=/           # Where Auth Server redirects after SSO logout (default: /)
-OIDC_WEB_GUARD=web                        # Auth guard for session login (default: web)
 ```
 
 ## Documentation

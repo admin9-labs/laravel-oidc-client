@@ -153,9 +153,7 @@ class JwtAuthenticator implements OidcAuthenticator
 在 `config/oidc-client.php` 中注册：
 
 ```php
-'auth' => [
-    'authenticator' => \App\Services\JwtAuthenticator::class,
-],
+'authenticator' => \App\Services\JwtAuthenticator::class,
 ```
 
 ### 可选配置
@@ -163,7 +161,6 @@ class JwtAuthenticator implements OidcAuthenticator
 ```env
 OIDC_REDIRECT_URL=/dashboard              # 登录后重定向地址（默认：/dashboard）
 OIDC_POST_LOGOUT_REDIRECT_URL=/           # Auth Server SSO 登出后重定向地址（默认：/）
-OIDC_WEB_GUARD=web                        # 会话登录的认证守卫（默认：web）
 ```
 
 ## 文档

@@ -11,7 +11,7 @@ class SessionAuthenticator implements OidcAuthenticator
 {
     public function authenticate(Request $request, mixed $user, array $tokens, array $userInfo): Response
     {
-        Auth::guard(config('oidc-client.auth.guard', 'web'))->login($user);
+        Auth::guard('web')->login($user);
         $request->session()->regenerate();
 
         return redirect()->intended(config('oidc-client.redirect_url', '/dashboard'));

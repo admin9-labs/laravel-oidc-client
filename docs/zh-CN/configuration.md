@@ -20,14 +20,13 @@
 | `scopes` | string | `OIDC_SCOPES` | `openid profile email` | 空格分隔的 OIDC 作用域 |
 | `user_model` | string | `OIDC_USER_MODEL` | `App\\Models\\User` | 用户的 Eloquent 模型类 |
 
-## 认证
+## 认证器
 
 | 键 | 类型 | 环境变量 | 默认值 | 描述 |
 |-----|------|---------|---------|-------------|
-| `auth.authenticator` | string | — | `SessionAuthenticator::class` | 实现 `OidcAuthenticator` 接口的类 |
-| `auth.guard` | string | `OIDC_WEB_GUARD` | `web` | `SessionAuthenticator` 使用的认证守卫 |
+| `authenticator` | string | — | `SessionAuthenticator::class` | 实现 `OidcAuthenticator` 接口的类 |
 
-如需自定义认证器（如 SPA/JWT 场景），实现 `Admin9\OidcClient\Contracts\OidcAuthenticator` 接口并将 `auth.authenticator` 设置为你的类。
+默认的 `SessionAuthenticator` 通过 Laravel 的 `web` 守卫登录。如需自定义认证器（如 SPA/JWT 场景），实现 `Admin9\OidcClient\Contracts\OidcAuthenticator` 接口并将 `authenticator` 设置为你的类。
 
 ## 用户映射
 
@@ -106,7 +105,6 @@ OIDC_REDIRECT_URI=http://localhost/auth/callback
 | `OIDC_POST_LOGOUT_REDIRECT_URL` | 否 | `/` | Auth Server SSO 登出后重定向地址 |
 | `OIDC_SCOPES` | 否 | `openid profile email` | 空格分隔的 OIDC 作用域 |
 | `OIDC_USER_MODEL` | 否 | `App\\Models\\User` | 用户模型类 |
-| `OIDC_WEB_GUARD` | 否 | `web` | `SessionAuthenticator` 使用的认证守卫 |
 | `OIDC_RATE_LIMIT_REDIRECT` | 否 | `5,1` | 重定向端点速率限制 |
 | `OIDC_RATE_LIMIT_CALLBACK` | 否 | `10,1` | 回调端点速率限制 |
 | `OIDC_HTTP_TIMEOUT` | 否 | `15` | HTTP 超时（秒） |

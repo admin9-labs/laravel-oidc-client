@@ -44,19 +44,16 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Authentication
+    | Authenticator
     |--------------------------------------------------------------------------
     |
-    | Configure how OIDC authentication is handled.
-    | - authenticator: the class that handles login after OIDC callback
-    | - guard: the authentication guard to use for session login
+    | The class that handles login after OIDC callback.
+    | Default: SessionAuthenticator (logs in via Laravel's 'web' guard).
+    | Implement OidcAuthenticator interface for custom strategies (JWT, etc).
     |
     */
 
-    'auth' => [
-        'authenticator' => SessionAuthenticator::class,
-        'guard' => env('OIDC_WEB_GUARD', 'web'),
-    ],
+    'authenticator' => SessionAuthenticator::class,
 
     /*
     |--------------------------------------------------------------------------

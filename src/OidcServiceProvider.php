@@ -26,7 +26,7 @@ class OidcServiceProvider extends PackageServiceProvider
 
         $this->app->bind(
             OidcAuthenticator::class,
-            fn ($app) => $app->make(config('oidc-client.auth.authenticator', SessionAuthenticator::class))
+            fn ($app) => $app->make(config('oidc-client.authenticator', SessionAuthenticator::class))
         );
     }
 }
