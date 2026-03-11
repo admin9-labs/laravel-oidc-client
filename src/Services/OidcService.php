@@ -6,6 +6,7 @@ use Admin9\OidcClient\Exceptions\OidcException;
 use Admin9\OidcClient\Exceptions\OidcServerException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class OidcService
 {
@@ -26,7 +27,7 @@ class OidcService
 
         try {
             $httpConfig = config('oidc-client.http');
-            $revokeUrl = config('oidc-client.auth_server.host').config('oidc-client.endpoints.revoke');
+            $revokeUrl = $this->buildUrl('revoke');
 
             $response = Http::timeout($httpConfig['timeout'] ?? 10)
                 ->withBasicAuth(
@@ -46,9 +47,13 @@ class OidcService
                 return true;
             }
 
+            Log::warning('OIDC: Token revocation failed', ['status' => $response->status()]);
+
             return false;
 
         } catch (ConnectionException $e) {
+            Log::warning('OIDC: Token revocation failed - server unreachable');
+
             return false;
         }
     }
@@ -58,7 +63,7 @@ class OidcService
      */
     public function getSsoLogoutUrl(): string
     {
-        return config('oidc-client.auth_server.host').config('oidc-client.endpoints.logout').'?'.http_build_query([
+        return $this->buildUrl('logout').'?'.http_build_query([
             'post_logout_redirect_uri' => config('oidc-client.post_logout_redirect_url', '/'),
         ]);
     }
@@ -81,7 +86,9 @@ class OidcService
     public function exchangeCodeForTokens(string $code, string $codeVerifier): array
     {
         $httpConfig = config('oidc-client.http');
-        $tokenUrl = config('oidc-client.auth_server.host').config('oidc-client.endpoints.token');
+        $tokenUrl = $this->buildUrl('token');
+
+        Log::debug('OIDC: Exchanging authorization code for tokens');
 
         $response = Http::timeout($httpConfig['timeout'])
             ->retry($httpConfig['retry_times'], $httpConfig['retry_delay'], throw: false)
@@ -108,6 +115,8 @@ class OidcService
             throw new OidcException('Token response missing access_token');
         }
 
+        Log::debug('OIDC: Token exchange successful');
+
         return $tokens;
     }
 
@@ -119,7 +128,9 @@ class OidcService
     public function fetchUserInfo(string $accessToken): array
     {
         $httpConfig = config('oidc-client.http');
-        $userinfoUrl = config('oidc-client.auth_server.host').config('oidc-client.endpoints.userinfo');
+        $userinfoUrl = $this->buildUrl('userinfo');
+
+        Log::debug('OIDC: Fetching user info from OIDC provider');
 
         $response = Http::timeout(max(5, $httpConfig['timeout'] - 5))
             ->retry($httpConfig['retry_times'], $httpConfig['retry_delay'], throw: false)
@@ -132,6 +143,8 @@ class OidcService
 
         $userData = $response->json();
         $identifierClaim = config('oidc-client.user_mapping.identifier_claim', 'sub');
+
+        Log::debug('OIDC: User info retrieved', ['sub' => $userData[$identifierClaim] ?? null]);
 
         if (empty($userData[$identifierClaim])) {
             throw new OidcException("UserInfo response missing required claim: {$identifierClaim}");
@@ -157,9 +170,13 @@ class OidcService
 
         $attributes = [];
         foreach ($mapping['attributes'] ?? [] as $column => $resolver) {
-            $attributes[$column] = is_callable($resolver)
-                ? $resolver($userData)
-                : ($userData[$resolver] ?? null);
+            try {
+                $attributes[$column] = is_callable($resolver)
+                    ? $resolver($userData)
+                    : ($userData[$resolver] ?? null);
+            } catch (\Throwable $e) {
+                throw new OidcException("Failed to resolve attribute '{$column}': {$e->getMessage()}", 0, $e);
+            }
         }
 
         $user = $userModel::updateOrCreate(
@@ -171,6 +188,14 @@ class OidcService
             $user->update([$refreshTokenColumn => $refreshToken]);
         }
 
+        Log::debug('OIDC: User resolved', ['id' => $user->getKey(), 'created' => $user->wasRecentlyCreated]);
+
         return $user;
+    }
+
+    private function buildUrl(string $endpoint): string
+    {
+        return rtrim((string) config('oidc-client.auth_server.host'), '/')
+            .'/'.ltrim((string) config('oidc-client.endpoints.'.$endpoint), '/');
     }
 }
