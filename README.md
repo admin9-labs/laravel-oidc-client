@@ -2,6 +2,7 @@
 
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/admin9/laravel-oidc-client.svg?style=flat-square)](https://packagist.org/packages/admin9/laravel-oidc-client)
 [![GitHub Tests Action Status](https://img.shields.io/github/actions/workflow/status/admin9-labs/laravel-oidc-client/run-tests.yml?branch=main&label=tests&style=flat-square)](https://github.com/admin9-labs/laravel-oidc-client/actions?query=workflow%3Arun-tests+branch%3Amain)
+[![PHPStan](https://img.shields.io/badge/PHPStan-level%205-brightgreen.svg?style=flat-square)](https://github.com/admin9-labs/laravel-oidc-client/actions?query=workflow%3Aphpstan)
 [![Total Downloads](https://img.shields.io/packagist/dt/admin9/laravel-oidc-client.svg?style=flat-square)](https://packagist.org/packages/admin9/laravel-oidc-client)
 
 English | [简体中文](docs/zh-CN/README.md)
@@ -89,6 +90,29 @@ The package registers these routes:
 3. The package exchanges the authorization code for tokens, fetches user info, and creates/updates the local user
 4. The configured `OidcAuthenticator` handles login (default: web session guard) and returns a response
 
+### Authentication Flow
+
+```
+Browser                    Your App                   OIDC Provider
+  │                          │                            │
+  ├── GET /auth/redirect ──→ │                            │
+  │                          ├── Generate state + PKCE    │
+  │                          ├── Store in session         │
+  │  ←── 302 Redirect ──────┤                            │
+  ├──────────────────────────────── Authorization ──────→ │
+  │                          │                            ├── User authenticates
+  │  ←───────────────────────────── 302 + code ──────────┤
+  ├── GET /auth/callback ──→ │                            │
+  │                          ├── Validate state           │
+  │                          ├── Exchange code → tokens ─→│
+  │                          │←── access_token ───────────┤
+  │                          ├── Fetch userinfo ─────────→│
+  │                          │←── user claims ────────────┤
+  │                          ├── Find/create local user   │
+  │                          ├── OidcAuthenticator        │
+  │  ←── Response ───────────┤                            │
+```
+
 ### Login Link
 
 ```html
@@ -154,6 +178,33 @@ Register it in `config/oidc-client.php`:
 
 ```php
 'authenticator' => \App\Services\JwtAuthenticator::class,
+```
+
+### Events
+
+The package dispatches two events during the authentication lifecycle:
+
+| Event | Properties | When |
+|-------|-----------|------|
+| `OidcUserAuthenticated` | `$user`, `$userInfo`, `$isNewUser` | After successful authentication |
+| `OidcAuthFailed` | `$errorCode`, `$errorMessage` | When authentication fails |
+
+Example listener:
+
+```php
+// app/Listeners/LogOidcLogin.php
+use Admin9\OidcClient\Events\OidcUserAuthenticated;
+
+class LogOidcLogin
+{
+    public function handle(OidcUserAuthenticated $event): void
+    {
+        logger()->info('OIDC login', [
+            'user_id' => $event->user->getKey(),
+            'new' => $event->isNewUser,
+        ]);
+    }
+}
 ```
 
 ### Optional Configuration

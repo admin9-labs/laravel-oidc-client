@@ -1,5 +1,7 @@
 <?php
 
+use Illuminate\Support\Facades\Route;
+
 describe('redirect', function () {
     it('redirects to auth server with correct parameters', function () {
         $response = $this->get('/auth/redirect');
@@ -48,5 +50,11 @@ describe('redirect', function () {
 
         $response->assertRedirect();
         $response->assertRedirectContains('https://auth.example.com/oauth/authorize');
+    });
+
+    it('applies throttle middleware to redirect route', function () {
+        $route = Route::getRoutes()->getByName('oidc.redirect');
+
+        expect($route->middleware())->toContain('throttle:5,1');
     });
 });

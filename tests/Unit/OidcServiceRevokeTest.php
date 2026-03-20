@@ -3,6 +3,7 @@
 use Admin9\OidcClient\Services\OidcService;
 use Admin9\OidcClient\Tests\Fixtures\User;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 
@@ -53,6 +54,18 @@ describe('revokeAuthServerToken', function () {
     it('returns false when revocation endpoint returns error', function () {
         Http::fake([
             'auth.example.com/oauth/revoke' => Http::response('Server Error', 500),
+        ]);
+
+        $user = new User;
+        $user->id = 1;
+        $user->auth_server_refresh_token = 'some-token';
+
+        expect($this->service->revokeAuthServerToken($user))->toBeFalse();
+    });
+
+    it('returns false when auth server is unreachable', function () {
+        Http::fake([
+            'auth.example.com/oauth/revoke' => fn () => throw new ConnectionException('Connection refused'),
         ]);
 
         $user = new User;

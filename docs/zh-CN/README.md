@@ -2,6 +2,7 @@
 
 [![Packagist 最新版本](https://img.shields.io/packagist/v/admin9/laravel-oidc-client.svg?style=flat-square)](https://packagist.org/packages/admin9/laravel-oidc-client)
 [![GitHub 测试状态](https://img.shields.io/github/actions/workflow/status/admin9-labs/laravel-oidc-client/run-tests.yml?branch=main&label=tests&style=flat-square)](https://github.com/admin9-labs/laravel-oidc-client/actions?query=workflow%3Arun-tests+branch%3Amain)
+[![PHPStan](https://img.shields.io/badge/PHPStan-level%205-brightgreen.svg?style=flat-square)](https://github.com/admin9-labs/laravel-oidc-client/actions?query=workflow%3Aphpstan)
 [![总下载量](https://img.shields.io/packagist/dt/admin9/laravel-oidc-client.svg?style=flat-square)](https://packagist.org/packages/admin9/laravel-oidc-client)
 
 [English](../../README.md) | 简体中文
@@ -89,6 +90,29 @@ protected function casts(): array
 3. 包交换授权码获取令牌，获取用户信息，创建/更新本地用户
 4. 配置的 `OidcAuthenticator` 处理登录（默认：Web 会话守卫）并返回响应
 
+### 认证流程
+
+```
+浏览器                     你的应用                    OIDC 提供商
+  │                          │                            │
+  ├── GET /auth/redirect ──→ │                            │
+  │                          ├── 生成 state + PKCE        │
+  │                          ├── 存入 session             │
+  │  ←── 302 重定向 ─────────┤                            │
+  ├──────────────────────────────── 授权请求 ────────────→ │
+  │                          │                            ├── 用户认证
+  │  ←───────────────────────────── 302 + code ──────────┤
+  ├── GET /auth/callback ──→ │                            │
+  │                          ├── 验证 state               │
+  │                          ├── 交换 code → tokens ─────→│
+  │                          │←── access_token ───────────┤
+  │                          ├── 获取 userinfo ──────────→│
+  │                          │←── 用户声明 ───────────────┤
+  │                          ├── 查找/创建本地用户         │
+  │                          ├── OidcAuthenticator        │
+  │  ←── 响应 ───────────────┤                            │
+```
+
 ### 登录链接
 
 ```html
@@ -154,6 +178,33 @@ class JwtAuthenticator implements OidcAuthenticator
 
 ```php
 'authenticator' => \App\Services\JwtAuthenticator::class,
+```
+
+### 事件
+
+包在认证生命周期中派发两个事件：
+
+| 事件 | 属性 | 触发时机 |
+|------|------|----------|
+| `OidcUserAuthenticated` | `$user`, `$userInfo`, `$isNewUser` | 认证成功后 |
+| `OidcAuthFailed` | `$errorCode`, `$errorMessage` | 认证失败时 |
+
+监听器示例：
+
+```php
+// app/Listeners/LogOidcLogin.php
+use Admin9\OidcClient\Events\OidcUserAuthenticated;
+
+class LogOidcLogin
+{
+    public function handle(OidcUserAuthenticated $event): void
+    {
+        logger()->info('OIDC login', [
+            'user_id' => $event->user->getKey(),
+            'new' => $event->isNewUser,
+        ]);
+    }
+}
 ```
 
 ### 可选配置

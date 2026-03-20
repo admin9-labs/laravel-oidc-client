@@ -9,6 +9,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | Configure your OIDC provider (Auth Server) settings here.
+    | ⚠️ Use HTTPS in production to protect client credentials in transit.
     |
     */
 

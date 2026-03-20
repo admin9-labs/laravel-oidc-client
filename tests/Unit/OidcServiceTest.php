@@ -122,6 +122,15 @@ describe('isOidcUser', function () {
     it('returns false for null user', function () {
         expect($this->service->isOidcUser(null))->toBeFalse();
     });
+
+    it('works with custom identifier_column', function () {
+        config()->set('oidc-client.user_mapping.identifier_column', 'custom_oidc_id');
+
+        $user = new User;
+        $user->custom_oidc_id = 'user-789';
+
+        expect($this->service->isOidcUser($user))->toBeTrue();
+    });
 });
 
 describe('URL trailing slash handling', function () {
@@ -203,5 +212,19 @@ describe('findOrCreateUser', function () {
 
         expect(fn () => $this->service->findOrCreateUser($userData))
             ->toThrow(OidcException::class, 'Failed to resolve attribute');
+    });
+
+    it('creates user without refresh token when null is passed', function () {
+        $userData = [
+            'sub' => 'user-no-refresh',
+            'name' => 'No Refresh User',
+            'email' => 'norefresh@example.com',
+        ];
+
+        $user = $this->service->findOrCreateUser($userData, null);
+
+        expect($user->oidc_sub)->toBe('user-no-refresh');
+        expect($user->auth_server_refresh_token)->toBeNull();
+        expect($user->wasRecentlyCreated)->toBeTrue();
     });
 });

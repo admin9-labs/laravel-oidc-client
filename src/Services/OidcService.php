@@ -83,7 +83,8 @@ class OidcService
     /**
      * Exchange authorization code for tokens via the Auth Server token endpoint.
      *
-     * @throws OidcServerException If the response is missing access_token
+     * @throws OidcServerException If the token endpoint returns an error response
+     * @throws OidcException If the response is missing access_token
      */
     public function exchangeCodeForTokens(string $code, string $codeVerifier): array
     {
@@ -125,7 +126,8 @@ class OidcService
     /**
      * Fetch user info from the Auth Server userinfo endpoint.
      *
-     * @throws OidcException If the response fails or is missing the identifier claim
+     * @throws OidcServerException If the userinfo endpoint returns an error response
+     * @throws OidcException If the response is missing the identifier claim
      */
     public function fetchUserInfo(string $accessToken): array
     {
@@ -161,6 +163,8 @@ class OidcService
      * @param  array  $userData  Userinfo claims from the Auth Server
      * @param  string|null  $refreshToken  Auth Server refresh token to store
      * @return Authenticatable&Model
+     *
+     * @throws OidcException If attribute mapping fails
      */
     public function findOrCreateUser(array $userData, ?string $refreshToken = null)
     {
@@ -195,7 +199,7 @@ class OidcService
         return $user;
     }
 
-    private function buildUrl(string $endpoint): string
+    public function buildUrl(string $endpoint): string
     {
         return rtrim((string) config('oidc-client.auth_server.host'), '/')
             .'/'.ltrim((string) config('oidc-client.endpoints.'.$endpoint), '/');

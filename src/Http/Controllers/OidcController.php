@@ -23,12 +23,18 @@ class OidcController extends Controller
         'temporarily_unavailable',
     ];
 
+    public function __construct(
+        private readonly OidcService $oidcService,
+        private readonly OidcAuthenticator $authenticator,
+    ) {}
+
     /**
      * Initiate OIDC authorization request with PKCE.
      */
     public function redirect(Request $request): RedirectResponse
     {
         $state = Str::random(40);
+        // Str::random uses random_bytes() (CSPRNG); output charset [a-zA-Z0-9] satisfies RFC 7636 §4.1 unreserved characters
         $codeVerifier = Str::random(128);
         $codeChallenge = strtr(rtrim(base64_encode(hash('sha256', $codeVerifier, true)), '='), '+/', '-_');
 
@@ -45,7 +51,7 @@ class OidcController extends Controller
             'code_challenge_method' => 'S256',
         ]);
 
-        $authorizeUrl = rtrim(config('oidc-client.auth_server.host'), '/').'/'.ltrim(config('oidc-client.endpoints.authorize'), '/');
+        $authorizeUrl = $this->oidcService->buildUrl('authorize');
 
         return redirect($authorizeUrl.'?'.$query);
     }
@@ -84,15 +90,13 @@ class OidcController extends Controller
         }
 
         try {
-            $oidcService = app(OidcService::class);
-
-            $tokens = $oidcService->exchangeCodeForTokens($request->code, $codeVerifier);
-            $userData = $oidcService->fetchUserInfo($tokens['access_token']);
-            $user = $oidcService->findOrCreateUser($userData, $tokens['refresh_token'] ?? null);
+            $tokens = $this->oidcService->exchangeCodeForTokens($request->code, $codeVerifier);
+            $userData = $this->oidcService->fetchUserInfo($tokens['access_token']);
+            $user = $this->oidcService->findOrCreateUser($userData, $tokens['refresh_token'] ?? null);
 
             OidcUserAuthenticated::dispatch($user, $userData, $user->wasRecentlyCreated);
 
-            return app(OidcAuthenticator::class)->authenticate($request, $user, $tokens, $userData);
+            return $this->authenticator->authenticate($request, $user, $tokens, $userData);
 
         } catch (OidcException $e) {
             OidcAuthFailed::dispatch('auth_failed', $e->getMessage());
