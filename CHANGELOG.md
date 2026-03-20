@@ -2,6 +2,21 @@
 
 All notable changes to `laravel-oidc-client` will be documented in this file.
 
+## v2.1.1 - 2026-03-21
+
+### Added
+
+- Authentication flow diagram in README (EN + zh-CN)
+- Events documentation section in README
+- PHPStan badge in README
+- `OIDC_HTTP_RETRY_DELAY` env var to make HTTP retry delay configurable
+- Exception class docblocks
+
+### Tests
+
+- Expanded test suite from 41 to 53 tests (125 assertions)
+- New coverage: callback flow, error code sanitization, custom `identifier_column`, null refresh token handling, throttle middleware validation
+
 ## v2.1.0 - 2026-03-11
 
 ### Breaking Changes
