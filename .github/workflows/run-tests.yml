@@ -8,6 +8,13 @@ on:
       - 'phpunit.xml.dist'
       - 'composer.json'
       - 'composer.lock'
+  pull_request:
+    paths:
+      - '**.php'
+      - '.github/workflows/run-tests.yml'
+      - 'phpunit.xml.dist'
+      - 'composer.json'
+      - 'composer.lock'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -58,3 +65,16 @@ jobs:
 
       - name: Execute tests
         run: vendor/bin/pest --ci
+
+  ci-pass:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: test
+    if: ${{ always() }}
+    steps:
+      - name: Verify matrix result
+        run: |
+          if [ "${{ needs.test.result }}" != "success" ]; then
+            echo "Test matrix failed with result: ${{ needs.test.result }}"
+            exit 1
+          fi
